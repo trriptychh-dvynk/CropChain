@@ -4,7 +4,7 @@
 
 A farm-to-foreign-buyer marketplace for export-grade Punjab wheat. Every 25 t lot is sampled, lab-tested, graded A/B/C, sealed onto a tamper-evident ledger and given a QR **Crop Passport**. Trading happens in two stages: FPO → exporter (lots), then exporter → foreign buyer (consignments, with simulated escrow).
 
-Live: https://dvynkunderscore.github.io/CropChain/
+Live: https://trriptychh-dvynk.github.io/CropChain/
 
 Stack: Vite + React + TypeScript + Tailwind · Supabase (Postgres, Auth, RLS) · GitHub Pages (HashRouter).
 
