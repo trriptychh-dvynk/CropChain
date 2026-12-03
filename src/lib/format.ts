@@ -44,7 +44,7 @@ export const EVENT_LABEL: Record<string, string> = {
   received: 'Received by buyer', payment_released: 'Payment released to seller',
 }
 
-export const DISTRICTS = ['Ludhiana', 'Khanna', 'Amritsar', 'Moga', 'Patiala', 'Sangrur', 'Bathinda', 'Jalandhar', 'Ferozepur', 'Fatehgarh Sahib']
+export const DISTRICTS = ['Ludhiana', 'Khanna', 'Amritsar', 'Moga', 'Patiala', 'Sangrur', 'Bathinda', 'Jalandhar', 'Ferozepur', 'Fatehgarh Sahib', 'Barnala', 'Kapurthala', 'Mansa', 'Hoshiarpur', 'Faridkot', 'Gurdaspur', 'Rupnagar']
 export const VARIETIES = ['HD-3086', 'PBW-826', 'HD-2967', 'DBW-187', 'PBW-725', 'DBW-222']
 export const PORTS: { port: string; country: string }[] = [
   { port: 'Jebel Ali', country: 'UAE' },

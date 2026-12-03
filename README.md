@@ -15,9 +15,7 @@ Stack: Vite + React + TypeScript + Tailwind · Supabase (Postgres, Auth, RLS) ·
 ### 1. Supabase project
 1. Create a project at supabase.com.
 2. **Authentication → Sign In / Providers → Email**: turn **off** "Confirm email" so jury sign-ups work instantly.
-3. **SQL editor**: run these files in order (paste each one in and click Run):
-   1. `supabase/schema.sql` (tables, ledger, all trade functions; also enables `pgcrypto`)
-   2. `supabase/policies.sql` (Row Level Security)
+3. **SQL editor**: paste all of `supabase/setup.sql` and click Run. It contains `schema.sql` + `policies.sql` + the `reset_demo()` function from `seed.sql`, and is safe to re-run.
 
 ### 2. Demo users (local only, needs the service-role key)
 ```bash
@@ -29,9 +27,10 @@ npm run demo:users
 `.env` is gitignored. **Never commit the service-role key or put it in a `VITE_` variable.**
 
 ### 3. Seed data
-In the SQL editor, run `supabase/seed.sql`. It defines `reset_demo()` and runs it. Admin → Demo tools → "Reset demo data" calls the same function.
+In the SQL editor run `select public.reset_demo();` (or run `supabase/seed.sql`). Admin → Demo → "Reset demo data" calls the same function.
+The seed is 15 FPOs (47 lots, 13 listed), 2 wholesalers/exporters, 1 importer and 4 consignments.
 
-> If you ever re-run `schema.sql`, re-run `npm run demo:users` and then `seed.sql`.
+> If you ever re-run `setup.sql`, re-run `npm run demo:users` and then the seed. To regenerate `setup.sql` after editing the parts, concatenate `schema.sql`, `policies.sql` and `seed.sql` (minus its last line).
 
 ### 4. Frontend config
 `.env.production` holds `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for the deployed build. The anon key is public by design; RLS is what protects the data. You can override both with repo **Actions variables** of the same names.
@@ -53,7 +52,7 @@ The landing page "Try as…" buttons and the role switcher sign into these. All 
 | Buyer | demo-buyer@example.com | Gulf Crescent Milling LLC, Jebel Ali |
 | Admin | demo-admin@example.com | Crop Chain Ops & QA |
 
-Five more FPOs, two more exporters and two more buyers are seeded as counterparties.
+Fourteen more FPOs (`demo-fpo-02@example.com` … `demo-fpo-15@example.com`) and a second wholesaler (`demo-exp-amritsar@example.com`) are seeded as counterparties, all with the same password.
 
 ## Jury walkthrough (~5 min)
 The home page is the public marketplace (harvest lots + export consignments). Anyone can browse; buying needs an account.
@@ -66,7 +65,7 @@ The home page is the public marketplace (harvest lots + export consignments). An
 7. **Importer** → Orders → consignment → verify page shows **Record intact ✓** → **Confirm quality → release funds**.
 8. (Bonus) **Admin → Demo → Tamper** with a lot → its verify page shows **Record changed ✗** → Restore.
 
-Seeded delivery tracking: one of Five Rivers' lot orders awaits dispatch, one is on the road. Seeded consignment states: `CC-X-0001` disputed, `CC-X-0002` delivered (awaiting release), `CC-X-0003` escrow held, `CC-X-0004` listed.
+Seeded delivery tracking: Five Rivers has one lot order from the demo farmer awaiting dispatch and one on the road. Seeded consignment states: `CC-X-0001` disputed, `CC-X-0002` delivered (awaiting release), `CC-X-0003` escrow held, `CC-X-0004` listed.
 
 ---
 
