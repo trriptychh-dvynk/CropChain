@@ -1,16 +1,16 @@
-import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { useEffect, type ReactNode } from 'react'
 import { AuthProvider } from './lib/auth'
-import { AppLayout } from './components/Layout'
+import { RequireRole, Shell } from './components/Layout'
 import type { Role } from './lib/types'
-import Landing from './pages/Landing'
 import { Login, Signup } from './pages/Auth'
 import Onboarding from './pages/Onboarding'
 import Verify from './pages/Verify'
-import { FarmerDashboard, FarmerLot, FarmerSales, RegisterLot } from './pages/farmer/Farmer'
-import { ExporterBrowse, ExporterConsignment, ExporterConsignments, ExporterLots, ExporterOrders, NewConsignment } from './pages/exporter/Exporter'
-import { BuyerBrowse, BuyerConsignment, BuyerOrders } from './pages/buyer/Buyer'
-import { AdminConsignment, AdminConsignments, AdminLots, AdminOverview, DemoTools, LabQueue, LedgerExplorer } from './pages/admin/Admin'
+import { ConsignmentPage, LotPage, Marketplace, SellPage } from './pages/Market'
+import { OrderPage, OrdersPage } from './pages/Orders'
+import { FarmerDashboard, FarmerLot, RegisterLot } from './pages/farmer/Farmer'
+import { ExporterConsignments, ExporterLots, NewConsignment } from './pages/exporter/Exporter'
+import { AdminConsignments, AdminLots, AdminOverview, DemoTools, LabQueue, LedgerExplorer } from './pages/admin/Admin'
 
 function ScrollTop() {
   const { pathname } = useLocation()
@@ -18,7 +18,9 @@ function ScrollTop() {
   return null
 }
 
-const R = (role: Role, el: ReactNode) => <AppLayout role={role}>{el}</AppLayout>
+const P = (el: ReactNode) => <Shell>{el}</Shell>
+const G = (roles: Role[] | undefined, el: ReactNode) => <Shell><RequireRole roles={roles}>{el}</RequireRole></Shell>
+function ToConsignment() { const { code } = useParams(); return <Navigate to={`/consignment/${code}`} replace /> }
 
 export default function App() {
   return (
@@ -26,37 +28,48 @@ export default function App() {
       <HashRouter>
         <ScrollTop />
         <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route path="/onboarding" element={<Onboarding />} />
-          <Route path="/verify" element={<Verify />} />
-          <Route path="/verify/:code" element={<Verify />} />
+          {/* public marketplace */}
+          <Route path="/" element={P(<Marketplace />)} />
+          <Route path="/lot/:code" element={P(<LotPage />)} />
+          <Route path="/consignment/:code" element={P(<ConsignmentPage />)} />
+          <Route path="/sell" element={P(<SellPage />)} />
+          <Route path="/verify" element={P(<Verify />)} />
+          <Route path="/verify/:code" element={P(<Verify />)} />
+          <Route path="/login" element={P(<Login />)} />
+          <Route path="/signup" element={P(<Signup />)} />
+          <Route path="/onboarding" element={P(<Onboarding />)} />
 
-          <Route path="/farmer" element={R('farmer', <FarmerDashboard />)} />
-          <Route path="/farmer/new" element={R('farmer', <RegisterLot />)} />
-          <Route path="/farmer/lot/:id" element={R('farmer', <FarmerLot />)} />
-          <Route path="/farmer/sales" element={R('farmer', <FarmerSales />)} />
+          {/* orders & tracking (any signed-in trader) */}
+          <Route path="/orders" element={G(undefined, <OrdersPage />)} />
+          <Route path="/orders/:id" element={G(undefined, <OrderPage />)} />
 
-          <Route path="/exporter" element={R('exporter', <ExporterBrowse />)} />
-          <Route path="/exporter/lots" element={R('exporter', <ExporterLots />)} />
-          <Route path="/exporter/consignments" element={R('exporter', <ExporterConsignments />)} />
-          <Route path="/exporter/consignments/new" element={R('exporter', <NewConsignment />)} />
-          <Route path="/exporter/consignment/:code" element={R('exporter', <ExporterConsignment />)} />
-          <Route path="/exporter/orders" element={R('exporter', <ExporterOrders />)} />
+          {/* farmer / FPO */}
+          <Route path="/farmer" element={G(['farmer'], <FarmerDashboard />)} />
+          <Route path="/farmer/new" element={G(['farmer'], <RegisterLot />)} />
+          <Route path="/farmer/lot/:id" element={G(['farmer'], <FarmerLot />)} />
 
-          <Route path="/buyer" element={R('buyer', <BuyerBrowse />)} />
-          <Route path="/buyer/consignment/:code" element={R('buyer', <BuyerConsignment />)} />
-          <Route path="/buyer/orders" element={R('buyer', <BuyerOrders />)} />
+          {/* wholesaler / exporter */}
+          <Route path="/exporter/lots" element={G(['exporter'], <ExporterLots />)} />
+          <Route path="/exporter/consignments" element={G(['exporter'], <ExporterConsignments />)} />
+          <Route path="/exporter/consignments/new" element={G(['exporter'], <NewConsignment />)} />
 
-          <Route path="/admin" element={R('admin', <AdminOverview />)} />
-          <Route path="/admin/lab" element={R('admin', <LabQueue />)} />
-          <Route path="/admin/lots" element={R('admin', <AdminLots />)} />
-          <Route path="/admin/consignments" element={R('admin', <AdminConsignments />)} />
-          <Route path="/admin/consignment/:code" element={R('admin', <AdminConsignment />)} />
-          <Route path="/admin/ledger" element={R('admin', <LedgerExplorer />)} />
-          <Route path="/admin/demo" element={R('admin', <DemoTools />)} />
+          {/* admin */}
+          <Route path="/admin" element={G(['admin'], <AdminOverview />)} />
+          <Route path="/admin/lab" element={G(['admin'], <LabQueue />)} />
+          <Route path="/admin/lots" element={G(['admin'], <AdminLots />)} />
+          <Route path="/admin/consignments" element={G(['admin'], <AdminConsignments />)} />
+          <Route path="/admin/ledger" element={G(['admin'], <LedgerExplorer />)} />
+          <Route path="/admin/demo" element={G(['admin'], <DemoTools />)} />
 
+          {/* old paths */}
+          <Route path="/exporter" element={<Navigate to="/" replace />} />
+          <Route path="/buyer" element={<Navigate to="/?tab=export" replace />} />
+          <Route path="/farmer/sales" element={<Navigate to="/orders" replace />} />
+          <Route path="/exporter/orders" element={<Navigate to="/orders" replace />} />
+          <Route path="/buyer/orders" element={<Navigate to="/orders" replace />} />
+          <Route path="/exporter/consignment/:code" element={<ToConsignment />} />
+          <Route path="/buyer/consignment/:code" element={<ToConsignment />} />
+          <Route path="/admin/consignment/:code" element={<ToConsignment />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </HashRouter>

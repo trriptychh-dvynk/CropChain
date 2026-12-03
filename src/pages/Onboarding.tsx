@@ -3,7 +3,6 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth, homeFor } from '../lib/auth'
 import { rpc } from '../lib/supabase'
 import { DISTRICTS, PORTS } from '../lib/format'
-import { PublicHeader } from '../components/Layout'
 import { ErrorNote, Field, Spinner } from '../components/ui'
 
 const MARKETS = ['UAE', 'Saudi Arabia', 'Oman', 'Qatar', 'Bangladesh', 'Indonesia', 'Malaysia', 'Sri Lanka', 'Vietnam']
@@ -36,7 +35,7 @@ export default function Onboarding() {
     } finally { setBusy(false) }
   }
 
-  const title = { farmer: 'Set up your FPO', exporter: 'Set up your export company', buyer: 'Set up your buying company', admin: 'Admin' }[profile.role]
+  const title = { farmer: 'Set up your FPO', exporter: 'Set up your trading company', buyer: 'Set up your buying company', admin: 'Admin' }[profile.role]
   const sub = {
     farmer: 'Your grade. Your price. Tell us where your wheat grows — it goes on every Crop Passport.',
     exporter: 'Zero-doubt compliance. Your IEC makes you the legal seller abroad.',
@@ -45,11 +44,10 @@ export default function Onboarding() {
   }[profile.role]
 
   return (
-    <div className="min-h-screen">
-      <PublicHeader />
-      <div className="mx-auto max-w-xl px-4 py-10">
+    <div>
+      <div className="mx-auto max-w-xl py-4">
         <div className="eyebrow">Step 2 of 2 · Onboarding</div>
-        <h1 className="mt-1 text-3xl font-semibold text-forest-900">{title}</h1>
+        <h1 className="mt-1 text-[32px] font-medium tracking-tight">{title}</h1>
         <p className="mt-1 text-ink/65">{sub}</p>
         <form onSubmit={submit} className="card mt-6 grid gap-4 p-6 sm:grid-cols-2">
           {profile.role === 'farmer' && <>

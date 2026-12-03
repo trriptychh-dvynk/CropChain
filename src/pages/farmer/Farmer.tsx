@@ -21,7 +21,7 @@ async function myStage1Orders(uid: string) {
   if (error) throw error
   return (data ?? []) as Order[]
 }
-const payout = (o: Order) => Number(o.total) - Number(o.platform_fee) - Number(o.cert_fee)
+const payout = (o: Order) => (o.escrow_status === 'released' ? Number(o.total) - Number(o.platform_fee) - Number(o.cert_fee) : 0)
 
 export function FarmerDashboard() {
   const { profile } = useAuth()
@@ -33,17 +33,17 @@ export function FarmerDashboard() {
   const gradeCounts = { A: l.filter((x) => x.grade === 'A').length, B: l.filter((x) => x.grade === 'B').length, C: l.filter((x) => x.grade === 'C').length }
   return (
     <div>
-      <PageHeader eyebrow="Your grade. Your price. · ਤੁਹਾਡਾ ਗ੍ਰੇਡ, ਤੁਹਾਡੀ ਕੀਮਤ" title={`Sat Sri Akal, ${profile?.display_name?.split(' ')[0] ?? ''}`}
+      <PageHeader eyebrow="Seller dashboard · ਤੁਹਾਡਾ ਗ੍ਰੇਡ, ਤੁਹਾਡੀ ਕੀਮਤ" title={`Sat Sri Akal, ${profile?.display_name?.split(' ')[0] ?? ''}`}
         subtitle={`${profile?.org_name} · ${profile?.village}, ${profile?.district}`}
-        actions={<Link to="/farmer/new" className="btn-gold">+ Register a lot · ਨਵਾਂ ਲਾਟ</Link>} />
+        actions={<Link to="/farmer/new" className="btn-primary">+ Test & sell a lot · ਨਵਾਂ ਲਾਟ</Link>} />
       <ErrorNote error={error} />
       <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Lots registered" value={l.length} hint={`${l.reduce((s, x) => s + Number(x.quantity_t), 0)} t total`} />
         <Stat label="Grades" value={<span className="flex gap-3 text-xl"><span className="text-forest-700">A {gradeCounts.A}</span><span className="text-wheat-600">B {gradeCounts.B}</span><span className="text-stone-500">C {gradeCounts.C}</span></span>} />
         <Stat label="Listed now" value={l.filter((x) => x.status === 'listed').length} hint="visible to verified exporters" />
-        <Stat label="Net payouts" value={inr(earned, { compact: true })} hint={`${orders?.length ?? 0} lots sold`} />
+        <Stat label="Paid out" value={inr(earned, { compact: true })} hint={`${orders?.length ?? 0} lots sold · ${(orders ?? []).filter((o) => o.fulfilment === 'placed').length} to dispatch`} />
       </div>
-      <h2 className="mb-3 text-xl font-semibold text-forest-900">My lots · ਮੇਰੇ ਲਾਟ</h2>
+      <h2 className="mb-3 text-xl font-medium">My listings · ਮੇਰੇ ਲਾਟ</h2>
       {l.length === 0 ? (
         <Empty title="No lots yet">Register your first 25 t lot and get it lab-graded. <Link to="/farmer/new" className="text-forest-700 underline">Register a lot →</Link></Empty>
       ) : (
@@ -135,9 +135,9 @@ export function FarmerLot() {
           {(lot.status === 'registered' || lot.status === 'testing') && <TestHarvest lot={lot} onDone={reload} />}
           {lab && lot.grade && <Certificate lot={lot} lab={lab} />}
           {(lot.status === 'graded' || lot.status === 'listed') && <ListLot lot={lot} onDone={reload} />}
-          {lot.status === 'sold' || lot.status === 'in_consignment' ? <Notice tone="ok">Sold to <b>{verify.lot.owner}</b>. Payout details are under <Link className="underline" to="/farmer/sales">Sales &amp; payouts</Link>.</Notice> : null}
+          {lot.status === 'sold' || lot.status === 'in_consignment' ? <Notice tone="ok">Sold to <b>{verify.lot.owner}</b>. Track dispatch and payment under <Link className="underline" to="/orders">Orders</Link>.</Notice> : null}
           <section className="card p-5">
-            <h2 className="mb-4 text-lg font-semibold text-forest-900">Ledger · chain of custody</h2>
+            <h2 className="mb-4 text-lg font-medium">Ledger · chain of custody</h2>
             <LedgerTimeline rows={verify.ledger} />
           </section>
         </div>
@@ -220,7 +220,7 @@ function TestHarvest({ lot, onDone }: { lot: Lot; onDone: () => void }) {
     <section className="card overflow-hidden">
       <div className="border-b border-forest-900/10 bg-wheat-50 px-5 py-4">
         <div className="eyebrow">Step 2 · ਕਦਮ 2</div>
-        <h2 className="text-xl font-semibold text-forest-900">Test your harvest · ਫ਼ਸਲ ਦੀ ਜਾਂਚ</h2>
+        <h2 className="text-xl font-medium">Test your harvest · ਫ਼ਸਲ ਦੀ ਜਾਂਚ</h2>
         <p className="mt-1 text-sm text-ink/65">In the real world a sealed sample goes to PAU Ludhiana and results come back in about 72 hours. For the demo you can simulate it in seconds.</p>
       </div>
       <div className="p-5">
@@ -248,7 +248,7 @@ function TestHarvest({ lot, onDone }: { lot: Lot; onDone: () => void }) {
               <div className="rise mt-6 flex items-center gap-4 rounded-2xl bg-forest-50 p-4">
                 <GradeBadge grade={gradeLot(values)} size="lg" />
                 <div>
-                  <div className="font-serif text-xl font-semibold text-forest-900">Grade {gradeLot(values)} — {GRADE_INFO[gradeLot(values)].name}</div>
+                  <div className="text-xl font-medium">Grade {gradeLot(values)} — {GRADE_INFO[gradeLot(values)].name}</div>
                   <div className="text-sm text-ink/60">{busy ? 'Sealing result onto the ledger…' : 'Sealed. Loading certificate…'}</div>
                 </div>
               </div>
@@ -290,7 +290,7 @@ function Certificate({ lot, lab }: { lot: Lot; lab: LabResult }) {
           <GradeBadge grade={g} size="lg" />
           <div>
             <div className="eyebrow">Grade certificate</div>
-            <div className="font-serif text-xl font-semibold text-forest-900">Grade {g} — {GRADE_INFO[g].name}</div>
+            <div className="text-xl font-medium">Grade {g} — {GRADE_INFO[g].name}</div>
             <div className="text-sm text-ink/60">{GRADE_INFO[g].use}</div>
           </div>
         </div>
@@ -311,7 +311,7 @@ function ListLot({ lot, onDone }: { lot: Lot; onDone: () => void }) {
   return (
     <section className="card p-5">
       <div className="eyebrow">Step 3 · ਕਦਮ 3</div>
-      <h2 className="text-xl font-semibold text-forest-900">{lot.status === 'listed' ? 'Listed to exporters' : 'Set your price · ਆਪਣੀ ਕੀਮਤ'}</h2>
+      <h2 className="text-xl font-medium">{lot.status === 'listed' ? 'Listed to exporters' : 'Set your price · ਆਪਣੀ ਕੀਮਤ'}</h2>
       <p className="mt-1 text-sm text-ink/65">Your grade sets your price. Ex-Punjab wheat is trading around ₹25,000–27,000/t; grade A earns the top of the range.</p>
       <form onSubmit={(e) => { e.preventDefault(); run(async () => { await rpc('list_lot', { p_lot_id: lot.id, p_price: Number(price) }); onDone() }) }} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
         <Field label="Ask price (₹ per tonne)"><input className="input text-lg font-semibold" type="number" step="100" min="10000" max="60000" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
@@ -329,55 +329,3 @@ function ListLot({ lot, onDone }: { lot: Lot; onDone: () => void }) {
   )
 }
 
-export function FarmerSales() {
-  const { profile } = useAuth()
-  const { data, loading, error } = useAsync(async () => {
-    const orders = await myStage1Orders(profile!.id)
-    const ids = orders.map((o) => o.lot_id!).filter(Boolean)
-    const [{ data: lots }, { data: buyers }] = await Promise.all([
-      supabase.from('lots').select('id, code, grade, variety').in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']),
-      supabase.from('profiles').select('id, org_name').in('id', orders.map((o) => o.buyer_id!).filter(Boolean)),
-    ])
-    return { orders, lots: new Map((lots ?? []).map((l) => [l.id, l])), buyers: new Map((buyers ?? []).map((b) => [b.id, b.org_name])) }
-  }, [profile?.id])
-  if (loading) return <Spinner />
-  const orders = data?.orders ?? []
-  const gross = orders.reduce((s, o) => s + Number(o.total), 0)
-  const net = orders.reduce((s, o) => s + payout(o), 0)
-  return (
-    <div>
-      <PageHeader eyebrow="Sales · ਵਿਕਰੀ" title="Sales & payouts" subtitle="Stage 1 sales to exporters. Payments are simulated and settle on transfer of ownership." />
-      <ErrorNote error={error} />
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Lots sold" value={orders.length} />
-        <Stat label="Gross sales" value={inr(gross, { compact: true })} />
-        <Stat label="Fees" value={inr(gross - net, { compact: true })} hint="1% platform + ₹9,000/lot certificate" />
-        <Stat label="Net payout" value={inr(net, { compact: true })} />
-      </div>
-      {orders.length === 0 ? <Empty title="No sales yet">List a graded lot and exporters can buy it instantly.</Empty> : (
-        <div className="card overflow-x-auto">
-          <table className="table-x">
-            <thead><tr><th>Date</th><th>Lot</th><th>Buyer</th><th className="text-right">Price/t</th><th className="text-right">Gross</th><th className="text-right">Fees</th><th className="text-right">Net payout</th><th>Status</th></tr></thead>
-            <tbody>
-              {orders.map((o) => {
-                const lot = data!.lots.get(o.lot_id!)
-                return (
-                  <tr key={o.id}>
-                    <td className="whitespace-nowrap">{date(o.created_at)}</td>
-                    <td><span className="inline-flex items-center gap-2"><GradeBadge grade={lot?.grade} size="sm" /><span className="font-mono">{lot?.code}</span></span></td>
-                    <td>{data!.buyers.get(o.buyer_id!) ?? '—'}</td>
-                    <td className="text-right tabular-nums">{inr(o.price_per_t)}</td>
-                    <td className="text-right tabular-nums">{inr(o.total)}</td>
-                    <td className="text-right tabular-nums text-ink/60">−{inr(Number(o.platform_fee) + Number(o.cert_fee))}</td>
-                    <td className="text-right font-semibold tabular-nums">{inr(payout(o))}</td>
-                    <td><StatusPill kind="escrow" status={o.escrow_status} /></td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  )
-}

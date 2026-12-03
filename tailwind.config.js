@@ -4,17 +4,20 @@ export default {
   theme: {
     extend: {
       colors: {
-        forest: { 50: '#EEF4F0', 100: '#D5E5DA', 200: '#A9CBB4', 500: '#2F6B4F', 600: '#245A41', 700: '#1C4A35', 800: '#163A2A', 900: '#0F2A1E' },
-        wheat: { 50: '#FBF5E6', 100: '#F5E7C2', 200: '#EBD08A', 400: '#DDB04F', 500: '#C9963A', 600: '#A9782A', 700: '#7F5A1F' },
-        cream: '#FAF7F0',
-        ink: '#1E211C',
-        earth: '#6B5B45',
+        // deep field green
+        forest: { 50: '#EEF3EC', 100: '#DCE6D8', 200: '#B7CBB0', 500: '#3A6B43', 600: '#2C5A35', 700: '#22492A', 800: '#1A3A21', 900: '#14281B' },
+        // fresh lime accent (inspired by young wheat)
+        lime: { 50: '#F7FBEA', 100: '#EEF6D3', 200: '#E1F0B0', 300: '#D2E98A', 400: '#BEDD5E', 500: '#9FC13A' },
+        // grade B amber
+        wheat: { 50: '#FCF6E7', 100: '#F7E9C4', 200: '#EED38A', 400: '#E0B24E', 500: '#CC9A35', 600: '#A9782A', 700: '#7F5A1F' },
+        cream: '#F3F5EC',
+        ink: '#151A16',
       },
       fontFamily: {
-        serif: ['Fraunces', 'Georgia', 'serif'],
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        sans: ['Geist', 'system-ui', 'sans-serif'],
+        mono: ['"Geist Mono"', 'ui-monospace', 'monospace'],
       },
+      letterSpacing: { tightest: '-0.045em' },
     },
   },
   plugins: [],

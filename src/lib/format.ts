@@ -40,7 +40,8 @@ export const EVENT_LABEL: Record<string, string> = {
   added_to_consignment: 'Added to consignment', flagged: 'Flagged & held', created: 'Consignment created',
   escrow_held: 'Payment held in escrow', shipped: 'Shipped', delivered: 'Delivered at port',
   quality_confirmed: 'Quality confirmed by buyer', funds_released: 'Escrow released', disputed: 'Dispute raised',
-  dispute_resolved: 'Dispute resolved',
+  dispute_resolved: 'Dispute resolved', dispatched: 'Dispatched from FPO warehouse',
+  received: 'Received by buyer', payment_released: 'Payment released to seller',
 }
 
 export const DISTRICTS = ['Ludhiana', 'Khanna', 'Amritsar', 'Moga', 'Patiala', 'Sangrur', 'Bathinda', 'Jalandhar', 'Ferozepur', 'Fatehgarh Sahib']

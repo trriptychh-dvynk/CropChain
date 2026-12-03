@@ -70,7 +70,7 @@ export function ConsignmentDetail({ code }: { code: string }) {
           <GradeBadge grade={c.grade} size="lg" />
           <div>
             <div className="eyebrow">Consignment · {c.exporter}</div>
-            <h1 className="font-mono text-2xl font-semibold text-forest-900 sm:text-3xl">{c.code}</h1>
+            <h1 className="font-mono text-2xl font-medium text-ink sm:text-3xl">{c.code}</h1>
             <div className="text-sm text-ink/60">{v.lots.length} lots · {qty} t → {c.destination_port}{c.destination_country ? `, ${c.destination_country}` : ''} · IEC {c.exporter_iec ?? '—'}</div>
           </div>
         </div>
@@ -84,7 +84,7 @@ export function ConsignmentDetail({ code }: { code: string }) {
         <div className="space-y-6">
           <section className="card overflow-hidden">
             <div className="flex items-center justify-between border-b border-forest-900/10 px-5 py-4">
-              <h2 className="text-lg font-semibold text-forest-900">Lots &amp; Crop Passports</h2>
+              <h2 className="text-lg font-medium">Lots &amp; Crop Passports</h2>
               <span className="text-xs text-ink/50">Tap a lot to open its passport</span>
             </div>
             <div className="divide-y divide-forest-900/5">
@@ -110,7 +110,7 @@ export function ConsignmentDetail({ code }: { code: string }) {
             </div>
           </section>
           <section className="card p-5">
-            <h2 className="mb-4 text-lg font-semibold text-forest-900">Consignment ledger</h2>
+            <h2 className="mb-4 text-lg font-medium">Consignment ledger</h2>
             <LedgerTimeline rows={v.ledger} />
           </section>
         </div>
@@ -138,7 +138,7 @@ function Actions({ c, order, total, qty, feePct, rate, role, uid, onDone }: {
   return (
     <div className="card p-5">
       <div className="text-xs font-medium uppercase tracking-wider text-ink/50">{order ? 'Trade value' : 'Ask price'}</div>
-      <div className="mt-1 font-serif text-3xl font-semibold text-forest-900">{inr(order?.price_per_t ?? c.ask_price_per_t)}<span className="text-base font-normal text-ink/50">/t</span></div>
+      <div className="mt-1 text-3xl font-medium text-ink">{inr(order?.price_per_t ?? c.ask_price_per_t)}<span className="text-base font-normal text-ink/50">/t</span></div>
       <div className="text-sm text-ink/60">{qty} t · {inr(order?.total ?? total)} · ≈ {usd(Number(order?.total ?? total), rate)}</div>
       <div className="mt-3 space-y-1 rounded-xl bg-cream px-3 py-2 text-xs text-ink/65">
         <div className="flex justify-between"><span>Platform fee ({feePct}%, demo)</span><span>{inr(order?.platform_fee ?? fee)}</span></div>

@@ -127,14 +127,28 @@ begin
     -- stage 1 sale to an exporter
     v_ts := (rec.sale_date::timestamp + time '11:15') at time zone 'Asia/Kolkata';
     v_total := 25 * rec.price;
-    insert into public.orders (stage, lot_id, seller_id, buyer_id, qty_t, price_per_t, total, platform_fee, cert_fee, escrow_status, created_at)
+    insert into public.orders (stage, lot_id, seller_id, buyer_id, qty_t, price_per_t, total, platform_fee, cert_fee, escrow_status, fulfilment, created_at)
     values (1, v_lot.id, v_id, (u->>rec.exp)::uuid, 25, rec.price, v_total,
-            round(v_total * v_cfg.platform_fee_pct / 100), v_cfg.cert_fee_inr, 'settled', v_ts)
+            round(v_total * v_cfg.platform_fee_pct / 100), v_cfg.cert_fee_inr, 'held', 'placed', v_ts)
     returning * into v_ord;
     update public.lots set status = 'sold', owner_id = (u->>rec.exp)::uuid where id = v_lot.id;
     perform public.ledger_append('lot', v_lot.code, 'sold', jsonb_build_object(
       'from', public.org_of(v_id), 'to', public.org_of((u->>rec.exp)::uuid), 'stage', 1, 'order', v_ord.id),
       (u->>rec.exp)::uuid, v_ts);
+
+    -- delivery tracking: lot 18 still awaiting dispatch, lot 20 on the road, the rest received & paid
+    continue when rec.n = 18;
+    update public.orders set fulfilment = 'dispatched', dispatched_at = v_ts + interval '1 day',
+           vehicle_no = 'PB-' || lpad((10 + rec.n)::text, 2, '0') || '-' || (4100 + rec.n * 37)::text
+     where id = v_ord.id returning * into v_ord;
+    perform public.ledger_append('lot', v_lot.code, 'dispatched', jsonb_build_object('order', v_ord.id, 'vehicle', v_ord.vehicle_no, 'bags', 500),
+      v_id, v_ts + interval '1 day');
+    continue when rec.n = 20;
+    update public.orders set fulfilment = 'received', received_at = v_ts + interval '2 days', escrow_status = 'released' where id = v_ord.id;
+    perform public.ledger_append('lot', v_lot.code, 'received', jsonb_build_object('order', v_ord.id, 'by', public.org_of((u->>rec.exp)::uuid), 'bags', 500),
+      (u->>rec.exp)::uuid, v_ts + interval '2 days');
+    perform public.ledger_append('lot', v_lot.code, 'payment_released', jsonb_build_object('to', public.org_of(v_id)),
+      (u->>rec.exp)::uuid, v_ts + interval '2 days 1 minute');
   end loop;
 
   -- ---------------------------------------------------------------

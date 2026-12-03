@@ -56,14 +56,17 @@ The landing page "Try as…" buttons and the role switcher sign into these. All 
 Five more FPOs, two more exporters and two more buyers are seeded as counterparties.
 
 ## Jury walkthrough (~5 min)
-1. **Try as Farmer** → Register lot → **Simulate lab test** → grade → list at ₹26,500/t.
-2. Switch to **Exporter** → filter Grade A → **Buy** the lot → My lots → **Build consignment** with the 3 lots already owned → Jebel Ali → list.
-3. Switch to **Buyer** → open the consignment → expand each lot's passport → **Buy now** → escrow held.
-4. Switch to **Admin** → Shipments → open it → **Mark shipped** → **Mark delivered**.
-5. Switch to **Buyer** → My orders → open → "Open verify page" shows **Record intact ✓** → **Confirm quality → release funds**.
-6. (Bonus) **Admin → Demo tools → Tamper** with a lot → its verify page shows **Record changed ✗** → Restore.
+The home page is the public marketplace (harvest lots + export consignments). Anyone can browse; buying needs an account.
+1. **Try as Farmer** → Test & sell → register a lot → **Simulate lab test** → grade → list at ₹26,500/t.
+2. **Try as Wholesaler** → Marketplace → filter Grade A → open the lot → **Buy this lot** → order tracking page (payment held).
+3. Switch to **Farmer** → Orders → open the sale → **Mark dispatched**. Switch to **Wholesaler** → Orders → **Confirm receipt → release payment**.
+4. Wholesaler → Export listings → **Build consignment** with owned lots → Jebel Ali → list.
+5. **Try as Importer** → Marketplace → Export consignments → open it → view each lot's passport → **Buy now** → escrow held.
+6. **Admin** → Shipments → open it → **Mark shipped** → **Mark delivered**.
+7. **Importer** → Orders → consignment → verify page shows **Record intact ✓** → **Confirm quality → release funds**.
+8. (Bonus) **Admin → Demo → Tamper** with a lot → its verify page shows **Record changed ✗** → Restore.
 
-Seeded states worth showing: `CC-X-0001` disputed, `CC-X-0002` delivered (awaiting release), `CC-X-0003` escrow held, `CC-X-0004` listed.
+Seeded delivery tracking: one of Five Rivers' lot orders awaits dispatch, one is on the road. Seeded consignment states: `CC-X-0001` disputed, `CC-X-0002` delivered (awaiting release), `CC-X-0003` escrow held, `CC-X-0004` listed.
 
 ---
 
@@ -77,6 +80,7 @@ Seeded states worth showing: `CC-X-0001` disputed, `CC-X-0002` delivered (awaiti
 
 **Lifecycles:**
 - Lot: `registered → testing → graded → listed → sold → in_consignment`
+- Lot order (stage 1): `placed → dispatched → received`; payment held until received
 - Consignment: `draft → listed → escrow_held → shipped → delivered → released` (or `disputed` → resolved `released` / `refunded`)
 - Fees (demo assumptions in `app_config`): 1% platform fee per trade, ₹9,000 certificate fee per lot.
 

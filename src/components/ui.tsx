@@ -5,9 +5,14 @@ import { GRADE_INFO } from '../lib/grading'
 import { CONSIGNMENT_STATUS_LABEL, LOT_STATUS_LABEL } from '../lib/format'
 
 const GRADE_STYLE: Record<Grade, string> = {
-  A: 'bg-forest-600 text-white ring-forest-700',
-  B: 'bg-wheat-400 text-forest-900 ring-wheat-500',
-  C: 'bg-stone-300 text-stone-800 ring-stone-400',
+  A: 'bg-forest-700 text-white',
+  B: 'bg-wheat-400 text-forest-900',
+  C: 'bg-stone-200 text-stone-700',
+}
+
+export function GradePill({ grade }: { grade: Grade | null | undefined }) {
+  if (!grade) return <span className="rounded-full bg-stone-100 px-2.5 py-1 text-[12px] font-medium text-stone-500">Ungraded</span>
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold ${GRADE_STYLE[grade]}`}>Grade {grade} · {GRADE_INFO[grade].name.replace(' export', '').replace('Below export spec', 'Domestic')}</span>
 }
 
 export function GradeBadge({ grade, size = 'md', withLabel = false }: { grade: Grade | null | undefined; size?: 'sm' | 'md' | 'lg' | 'xl'; withLabel?: boolean }) {
@@ -15,7 +20,7 @@ export function GradeBadge({ grade, size = 'md', withLabel = false }: { grade: G
   const dims = { sm: 'h-6 w-6 text-xs', md: 'h-8 w-8 text-sm', lg: 'h-12 w-12 text-xl', xl: 'h-20 w-20 text-4xl' }[size]
   return (
     <span className="inline-flex items-center gap-2">
-      <span className={`inline-flex ${dims} items-center justify-center rounded-full font-serif font-bold ring-2 ring-offset-1 ${GRADE_STYLE[grade]}`} title={`Grade ${grade} — ${GRADE_INFO[grade].name}`}>
+      <span className={`inline-flex ${dims} shrink-0 items-center justify-center rounded-full font-semibold ${GRADE_STYLE[grade]}`} title={`Grade ${grade} — ${GRADE_INFO[grade].name}`}>
         {grade}
       </span>
       {withLabel && <span className="text-sm font-medium">{GRADE_INFO[grade].name}</span>}
@@ -45,7 +50,7 @@ export function PageHeader({ eyebrow, title, subtitle, actions }: { eyebrow?: st
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
         {eyebrow && <div className="eyebrow mb-1.5">{eyebrow}</div>}
-        <h1 className="text-2xl font-semibold text-forest-900 sm:text-3xl">{title}</h1>
+        <h1 className="text-[28px] font-medium tracking-tight text-ink sm:text-4xl">{title}</h1>
         {subtitle && <p className="mt-1.5 max-w-2xl text-[15px] text-ink/65">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -65,8 +70,8 @@ export function Spinner({ label }: { label?: string }) {
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="card flex flex-col items-center justify-center px-6 py-14 text-center">
-      <WheatMark className="mb-3 h-8 w-8 text-wheat-400" />
-      <div className="font-serif text-lg text-forest-900">{title}</div>
+      <WheatMark className="mb-3 h-8 w-8 text-forest-200" />
+      <div className="text-lg font-medium text-ink">{title}</div>
       {children && <div className="mt-1.5 max-w-md text-sm text-ink/60">{children}</div>}
     </div>
   )
@@ -85,8 +90,8 @@ export function Notice({ children, tone = 'info' }: { children: ReactNode; tone?
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
   return (
     <div className="card px-5 py-4">
-      <div className="text-xs font-medium uppercase tracking-wider text-ink/50">{label}</div>
-      <div className="mt-1 font-serif text-2xl font-semibold text-forest-900">{value}</div>
+      <div className="text-[13px] text-ink/50">{label}</div>
+      <div className="mt-1 text-[26px] font-medium tracking-tight text-ink">{value}</div>
       {hint && <div className="mt-0.5 text-xs text-ink/55">{hint}</div>}
     </div>
   )
@@ -132,10 +137,10 @@ export function WheatMark({ className = '' }: { className?: string }) {
 export function Logo({ light = false }: { light?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <span className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${light ? 'bg-white/10' : 'bg-forest-800'}`}>
-        <WheatMark className="h-5 w-5 text-wheat-400" />
+      <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${light ? 'bg-white/10' : 'bg-forest-900'}`}>
+        <WheatMark className="h-[18px] w-[18px] text-lime-300" />
       </span>
-      <span className={`font-serif text-lg font-semibold tracking-tight ${light ? 'text-white' : 'text-forest-900'}`}>Crop Chain</span>
+      <span className={`text-[17px] font-medium tracking-tight ${light ? 'text-white' : 'text-ink'}`}>Crop Chain</span>
     </span>
   )
 }

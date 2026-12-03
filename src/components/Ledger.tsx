@@ -40,7 +40,7 @@ export function IntegrityBadge({ rows, lab, extra = NONE, onResult }: {
       <div className="flex items-center gap-3">
         <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-forest-600 text-lg text-white">✓</span>
         <div>
-          <div className="font-serif text-xl font-semibold text-forest-800">Record intact ✓</div>
+          <div className="text-xl font-semibold text-forest-800">Record intact ✓</div>
           <div className="text-xs text-forest-800/70">{res.checkedEvents} events re-hashed in this browser — nothing has changed since it was sealed.</div>
         </div>
       </div>
@@ -50,7 +50,7 @@ export function IntegrityBadge({ rows, lab, extra = NONE, onResult }: {
       <div className="flex items-center gap-3">
         <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-red-600 text-lg text-white">✗</span>
         <div>
-          <div className="font-serif text-xl font-semibold text-red-800">Record changed ✗</div>
+          <div className="text-xl font-semibold text-red-800">Record changed ✗</div>
           <div className="text-xs text-red-800/80">This record no longer matches what was sealed. Do not accept without re-testing.</div>
         </div>
       </div>
@@ -111,6 +111,9 @@ function describe(event: string, p: Record<string, unknown>): string {
     case 'disputed': return String(p.reason ?? '')
     case 'flagged': return `Held while ${p.consignment} is under dispute`
     case 'dispute_resolved': return String(p.outcome ?? '')
+    case 'dispatched': return `Truck ${p.vehicle} · ${p.bags} bags`
+    case 'received': return `${p.by} confirmed ${p.bags} bags received`
+    case 'payment_released': return `Paid to ${p.to} (simulated)`
     default: return ''
   }
 }

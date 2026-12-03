@@ -129,6 +129,11 @@ create table public.orders (
   platform_fee     numeric not null,
   cert_fee         numeric not null default 0,
   escrow_status    text not null check (escrow_status in ('settled','held','released','disputed','refunded')),
+  -- stage-1 delivery tracking (FPO warehouse -> exporter); null for stage 2
+  fulfilment       text check (fulfilment in ('placed','dispatched','received')),
+  vehicle_no       text,
+  dispatched_at    timestamptz,
+  received_at      timestamptz,
   created_at       timestamptz not null default now(),
   check ((stage = 1 and lot_id is not null) or (stage = 2 and consignment_id is not null))
 );
@@ -394,13 +399,44 @@ begin
   if v.flagged then raise exception 'This lot is on hold'; end if;
   select * into cfg from public.app_config where id = 1;
   v_total := v.quantity_t * v.ask_price_per_t;
-  insert into public.orders (stage, lot_id, seller_id, buyer_id, qty_t, price_per_t, total, platform_fee, cert_fee, escrow_status)
+  insert into public.orders (stage, lot_id, seller_id, buyer_id, qty_t, price_per_t, total, platform_fee, cert_fee, escrow_status, fulfilment)
   values (1, v.id, v.owner_id, auth.uid(), v.quantity_t, v.ask_price_per_t, v_total,
-          round(v_total * cfg.platform_fee_pct / 100), cfg.cert_fee_inr, 'settled')
+          round(v_total * cfg.platform_fee_pct / 100), cfg.cert_fee_inr, 'held', 'placed')
   returning * into o;
   update public.lots set status = 'sold', owner_id = auth.uid() where id = v.id;
   perform public.ledger_append('lot', v.code, 'sold', jsonb_build_object(
     'from', public.org_of(o.seller_id), 'to', public.org_of(o.buyer_id), 'stage', 1, 'order', o.id));
+  return o;
+end $$;
+
+-- Stage 1 delivery: FPO dispatches the lot, the exporter confirms receipt, payment is released
+create or replace function public.dispatch_order(p_order_id uuid, p_vehicle text default null) returns public.orders
+language plpgsql security definer set search_path = public as $$
+declare o public.orders; v_code text;
+begin
+  select * into o from public.orders where id = p_order_id for update;
+  if o.id is null or o.stage <> 1 or (o.seller_id <> auth.uid() and not public.is_admin()) then raise exception 'Order not found'; end if;
+  if o.fulfilment <> 'placed' then raise exception 'Order is already %', o.fulfilment; end if;
+  update public.orders set fulfilment = 'dispatched', dispatched_at = now(),
+         vehicle_no = coalesce(nullif(trim(p_vehicle), ''), 'PB-10-' || (1000 + floor(random() * 8999))::int)
+   where id = o.id returning * into o;
+  select code into v_code from public.lots where id = o.lot_id;
+  perform public.ledger_append('lot', v_code, 'dispatched', jsonb_build_object('order', o.id, 'vehicle', o.vehicle_no, 'bags', 500));
+  return o;
+end $$;
+
+create or replace function public.confirm_receipt(p_order_id uuid) returns public.orders
+language plpgsql security definer set search_path = public as $$
+declare o public.orders; v_code text;
+begin
+  select * into o from public.orders where id = p_order_id for update;
+  if o.id is null or o.stage <> 1 or (o.buyer_id <> auth.uid() and not public.is_admin()) then raise exception 'Order not found'; end if;
+  if o.fulfilment <> 'dispatched' then raise exception 'Order must be dispatched before it can be received (is %)', o.fulfilment; end if;
+  update public.orders set fulfilment = 'received', received_at = now(), escrow_status = 'released'
+   where id = o.id returning * into o;
+  select code into v_code from public.lots where id = o.lot_id;
+  perform public.ledger_append('lot', v_code, 'received', jsonb_build_object('order', o.id, 'by', public.org_of(o.buyer_id), 'bags', 500));
+  perform public.ledger_append('lot', v_code, 'payment_released', jsonb_build_object('to', public.org_of(o.seller_id)));
   return o;
 end $$;
 
@@ -629,7 +665,7 @@ begin
   select cs.* into c from public.consignments cs join public.consignment_lots cl on cl.consignment_id = cs.id where cl.lot_id = l.id;
   return jsonb_build_object(
     'lot', jsonb_build_object(
-      'code', l.code, 'fpo_name', l.fpo_name, 'district', l.district, 'village', l.village,
+      'id', l.id, 'code', l.code, 'ask_price_per_t', l.ask_price_per_t, 'listed_at', l.created_at, 'fpo_name', l.fpo_name, 'district', l.district, 'village', l.village,
       'variety', l.variety, 'harvest_date', l.harvest_date, 'quantity_t', l.quantity_t, 'bags', l.bags,
       'status', l.status, 'grade', l.grade, 'flagged', l.flagged,
       'owner', public.org_of(l.owner_id), 'farmer', public.org_of(l.farmer_id)),
@@ -664,6 +700,51 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
+-- Public marketplace (anon + authenticated): listings and headline stats
+-- ---------------------------------------------------------------------
+create or replace function public.market_lots() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', l.id, 'code', l.code, 'fpo_name', l.fpo_name, 'district', l.district, 'village', l.village,
+    'variety', l.variety, 'harvest_date', l.harvest_date, 'quantity_t', l.quantity_t, 'bags', l.bags,
+    'grade', l.grade, 'ask_price_per_t', l.ask_price_per_t,
+    'protein', r.protein, 'moisture', r.moisture, 'test_weight', r.test_weight, 'is_simulated', r.is_simulated,
+    'listed_at', (select max(created_at) from public.ledger g where g.entity_code = l.code and g.event = 'listed'))
+    order by l.code desc), '[]'::jsonb)
+  from public.lots l left join public.lab_results r on r.lot_id = l.id
+  where l.status = 'listed' and not l.flagged
+$$;
+
+create or replace function public.market_consignments() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(x order by x->>'code' desc), '[]'::jsonb) from (
+    select jsonb_build_object(
+      'id', c.id, 'code', c.code, 'grade', c.grade, 'ask_price_per_t', c.ask_price_per_t,
+      'destination_port', c.destination_port, 'destination_country', c.destination_country,
+      'exporter', public.org_of(c.exporter_id), 'created_at', c.created_at,
+      'lots', count(l.id), 'quantity_t', sum(l.quantity_t),
+      'districts', to_jsonb(array_agg(distinct l.district)),
+      'protein_min', min(r.protein), 'protein_max', max(r.protein)) as x
+    from public.consignments c
+    join public.consignment_lots cl on cl.consignment_id = c.id
+    join public.lots l on l.id = cl.lot_id
+    left join public.lab_results r on r.lot_id = l.id
+    where c.status = 'listed'
+    group by c.id) s
+$$;
+
+create or replace function public.market_stats() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'lots_graded',   (select count(*) from public.lots where grade is not null),
+    'tonnes_listed', (select coalesce(sum(quantity_t), 0) from public.lots where status = 'listed'),
+    'tonnes_traded', (select coalesce(sum(qty_t), 0) from public.orders where stage = 1),
+    'avg_protein',   (select round(avg(protein), 1) from public.lab_results),
+    'fpos',          (select count(distinct farmer_id) from public.lots),
+    'export_listed', (select count(*) from public.consignments where status = 'listed'))
+$$;
+
+-- ---------------------------------------------------------------------
 -- Function privileges: internal helpers are not callable from the API
 -- ---------------------------------------------------------------------
 revoke all on function public.ledger_append(text, text, text, jsonb, uuid, timestamptz) from public, anon, authenticated;
@@ -679,7 +760,7 @@ begin
     'record_lab_result(uuid,numeric,numeric,numeric,numeric,numeric,boolean)', 'list_lot(uuid,numeric)',
     'unlist_lot(uuid)', 'buy_lot(uuid)', 'create_consignment(uuid[],text,text,numeric,boolean)',
     'list_consignment(uuid,numeric)', 'buy_consignment(uuid)', 'mark_shipped(uuid,text)', 'mark_delivered(uuid)',
-    'release_funds(uuid)', 'raise_dispute(uuid,text)', 'resolve_dispute(uuid,text)',
+    'release_funds(uuid)', 'dispatch_order(uuid,text)', 'confirm_receipt(uuid)', 'raise_dispute(uuid,text)', 'resolve_dispute(uuid,text)',
     'tamper_demo(text)', 'untamper_demo(text)', 'my_role()', 'is_admin()']
   loop
     execute format('revoke all on function public.%s from public, anon', f);
@@ -689,4 +770,7 @@ end $$;
 
 grant execute on function public.verify_lot(text) to anon, authenticated;
 grant execute on function public.verify_consignment(text) to anon, authenticated;
+grant execute on function public.market_lots() to anon, authenticated;
+grant execute on function public.market_consignments() to anon, authenticated;
+grant execute on function public.market_stats() to anon, authenticated;
 grant execute on function public.grade_lot(numeric,numeric,numeric,numeric,numeric,boolean) to anon, authenticated;

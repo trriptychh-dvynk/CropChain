@@ -41,7 +41,7 @@ export function AdminOverview() {
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="card p-5">
-          <h2 className="mb-4 font-semibold text-forest-900">Grade mix</h2>
+          <h2 className="mb-4 font-medium text-ink">Grade mix</h2>
           <div className="flex h-4 overflow-hidden rounded-full">
             <div className="bg-forest-600" style={{ width: `${(by('A') / (graded.length || 1)) * 100}%` }} />
             <div className="bg-wheat-400" style={{ width: `${(by('B') / (graded.length || 1)) * 100}%` }} />
@@ -52,7 +52,7 @@ export function AdminOverview() {
           </div>
         </div>
         <div className="card p-5">
-          <h2 className="mb-4 font-semibold text-forest-900">Lots by district</h2>
+          <h2 className="mb-4 font-medium text-ink">Lots by district</h2>
           <div className="space-y-2">
             {districts.map(([d, n]) => (
               <div key={d} className="grid grid-cols-[80px_1fr_24px] items-center gap-2 text-sm">
@@ -64,7 +64,7 @@ export function AdminOverview() {
           </div>
         </div>
         <div className="card p-5">
-          <h2 className="mb-4 font-semibold text-forest-900">Needs attention</h2>
+          <h2 className="mb-4 font-medium text-ink">Needs attention</h2>
           <ul className="space-y-2 text-sm">
             <li className="flex justify-between"><Link className="underline" to="/admin/lab">Samples at lab</Link><b>{lots.filter((l) => l.status === 'testing').length}</b></li>
             <li className="flex justify-between"><Link className="underline" to="/admin/consignments">Ready to ship (escrow held)</Link><b>{cons.filter((c) => c.status === 'escrow_held').length}</b></li>
@@ -108,7 +108,7 @@ function LabEntry({ lot, onDone }: { lot: Lot; onDone: () => void }) {
   return (
     <form onSubmit={submit} className="card p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div><span className="font-mono font-semibold text-forest-900">{lot.code}</span> <span className="text-sm text-ink/60">· {lot.fpo_name} · {lot.district} · {lot.variety}</span></div>
+        <div><span className="font-mono font-medium text-ink">{lot.code}</span> <span className="text-sm text-ink/60">· {lot.fpo_name} · {lot.district} · {lot.variety}</span></div>
         <StatusPill status={lot.status} />
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -176,7 +176,7 @@ export function AdminConsignments() {
       <PageHeader eyebrow="Logistics & escrow" title="Shipments" subtitle="Open a consignment to mark it shipped or delivered, or to resolve a dispute." />
       <ErrorNote error={error} />
       {loading ? <Spinner /> : groups.filter(([, r]) => r.length).map(([t, r]) => (
-        <div key={t} className="mb-6"><h2 className="mb-2 text-lg font-semibold text-forest-900">{t}</h2><ConsignmentTable rows={r} base="/admin/consignment" /></div>
+        <div key={t} className="mb-6"><h2 className="mb-2 text-lg font-medium">{t}</h2><ConsignmentTable rows={r} base="/consignment" /></div>
       ))}
     </div>
   )
@@ -240,7 +240,7 @@ export function DemoTools() {
       <PageHeader eyebrow="Jury demo" title="Demo tools" />
       <div className="space-y-6">
         <section className="card p-6">
-          <h2 className="text-xl font-semibold text-forest-900">Tamper demo</h2>
+          <h2 className="text-xl font-medium">Tamper demo</h2>
           <p className="mt-1 text-sm text-ink/65">Simulates an insider editing the database directly: it raises a lot’s stored protein by +1.8% <b>without</b> going through the ledger. Open the lot’s verify page — the browser re-checks it against the sealed record and shows <b>Record changed ✗</b>.</p>
           <div className="mt-4 flex flex-wrap items-end gap-2">
             <Field label="Lot code"><input className="input font-mono uppercase" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></Field>
@@ -250,7 +250,7 @@ export function DemoTools() {
           </div>
         </section>
         <section className="card p-6">
-          <h2 className="text-xl font-semibold text-forest-900">Reset demo data</h2>
+          <h2 className="text-xl font-medium">Reset demo data</h2>
           <p className="mt-1 text-sm text-ink/65">Wipes every lot, consignment, order and ledger event and re-seeds the original demo story (25 lots, 4 consignments). Accounts are kept. Lots created by jury members are removed.</p>
           {!confirmReset ? <button className="btn-danger mt-4" onClick={() => setConfirmReset(true)}>Reset demo data…</button> : (
             <div className="mt-4 flex gap-2">

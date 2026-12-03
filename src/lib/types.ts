@@ -88,6 +88,10 @@ export interface Order {
   platform_fee: number
   cert_fee: number
   escrow_status: 'settled' | 'held' | 'released' | 'disputed' | 'refunded'
+  fulfilment: 'placed' | 'dispatched' | 'received' | null
+  vehicle_no: string | null
+  dispatched_at: string | null
+  received_at: string | null
   created_at: string
 }
 
@@ -104,7 +108,7 @@ export interface LedgerRow {
 
 export interface VerifyLot {
   lot: {
-    code: string; fpo_name: string; district: string; village: string; variety: string
+    id: string; ask_price_per_t: number | null; code: string; fpo_name: string; district: string; village: string; variety: string
     harvest_date: string; quantity_t: number; bags: number; status: LotStatus; grade: Grade | null
     flagged: boolean; owner: string; farmer: string
   }

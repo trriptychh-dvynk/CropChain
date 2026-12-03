@@ -5,7 +5,6 @@ import { useAsync } from '../lib/useAsync'
 import type { VerifyConsignment, VerifyLot } from '../lib/types'
 import { GRADE_INFO } from '../lib/grading'
 import { date, verifyUrl } from '../lib/format'
-import { PublicHeader } from '../components/Layout'
 import { Empty, ErrorNote, GradeBadge, LabVerified, Spinner, StatusPill } from '../components/ui'
 import { IntegrityBadge, LedgerTimeline } from '../components/Ledger'
 import { LabTable } from '../components/LabTable'
@@ -15,11 +14,8 @@ export default function Verify() {
   const { code = '' } = useParams()
   const isConsignment = code.toUpperCase().startsWith('CC-X-')
   return (
-    <div className="min-h-screen">
-      <PublicHeader />
-      <main className="mx-auto max-w-3xl px-4 py-6 sm:py-10">
-        {!code ? <VerifyForm /> : isConsignment ? <ConsignmentPassport code={code} /> : <LotPassport code={code} />}
-      </main>
+    <div className="mx-auto max-w-3xl">
+      {!code ? <VerifyForm /> : isConsignment ? <ConsignmentPassport code={code} /> : <LotPassport code={code} />}
     </div>
   )
 }
@@ -31,7 +27,7 @@ function VerifyForm() {
   return (
     <div>
       <div className="eyebrow">Scan. See. Trust.</div>
-      <h1 className="mt-1 text-3xl font-semibold text-forest-900">Verify a Crop Passport</h1>
+      <h1 className="mt-1 text-[32px] font-medium tracking-tight">Verify a Crop Passport</h1>
       <p className="mt-2 text-ink/65">Scan the QR on any bag, or type the lot code (CC-W26-…) or consignment code (CC-X-…). No login needed.</p>
       <form onSubmit={submit} className="mt-6 flex gap-2">
         <input className="input font-mono uppercase" placeholder="CC-W26-0001" value={c} onChange={(e) => setC(e.target.value)} />
@@ -58,9 +54,9 @@ export function LotPassportView({ data, embedded = false }: { data: VerifyLot; e
   return (
     <div className="space-y-5">
       <div className="card overflow-hidden">
-        <div className="flex items-start justify-between gap-4 bg-forest-900 px-5 py-5 text-white">
+        <div className="field-bg flex items-start justify-between gap-4 px-5 py-6 text-white">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-wheat-400">Crop Passport · Wheat</div>
+            <div className="text-[12px] uppercase tracking-[0.12em] text-lime-300">Crop Passport · Wheat</div>
             <div className="mt-1 font-mono text-xl">{lot.code}</div>
             <div className="mt-1 text-sm text-white/70">{lot.fpo_name}</div>
           </div>
@@ -85,7 +81,7 @@ export function LotPassportView({ data, embedded = false }: { data: VerifyLot; e
       {lab ? (
         <section className="card p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-forest-900">Lab results</h2>
+            <h2 className="text-lg font-medium">Lab results</h2>
             <div className="flex items-center gap-2"><LabVerified simulated={lab.is_simulated} /><span className="text-xs text-ink/50">{lab.lab_name} · {date(lab.tested_at)}</span></div>
           </div>
           <LabTable values={lab} />
@@ -96,13 +92,13 @@ export function LotPassportView({ data, embedded = false }: { data: VerifyLot; e
 
       {consignment && (
         <section className="card p-5 text-sm">
-          <h2 className="mb-2 text-lg font-semibold text-forest-900">Shipment</h2>
+          <h2 className="mb-2 text-lg font-medium">Shipment</h2>
           <p>Part of consignment <Link className="font-mono text-forest-700 underline" to={`/verify/${consignment.code}`}>{consignment.code}</Link> by {consignment.exporter} to {consignment.destination_port}{consignment.destination_country ? `, ${consignment.destination_country}` : ''} · <StatusPill kind="consignment" status={consignment.status} /></p>
         </section>
       )}
 
       <section className="card p-5">
-        <h2 className="mb-1 text-lg font-semibold text-forest-900">Chain of custody</h2>
+        <h2 className="mb-1 text-lg font-medium">Chain of custody</h2>
         <p className="mb-4 text-xs text-ink/55">Each event is sealed on Crop Chain’s permissioned ledger: hash = SHA-256(previous hash | event). Change any past event and every later hash breaks.</p>
         <LedgerTimeline rows={ledger} />
       </section>
@@ -126,9 +122,9 @@ function ConsignmentPassport({ code }: { code: string }) {
   return (
     <div className="space-y-5">
       <div className="card overflow-hidden">
-        <div className="flex items-start justify-between gap-4 bg-forest-900 px-5 py-5 text-white">
+        <div className="field-bg flex items-start justify-between gap-4 px-5 py-6 text-white">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-wheat-400">Consignment passport</div>
+            <div className="text-[12px] uppercase tracking-[0.12em] text-lime-300">Consignment passport</div>
             <div className="mt-1 font-mono text-xl">{c.code}</div>
             <div className="mt-1 text-sm text-white/70">{c.exporter} → {c.buyer ?? 'open market'} · {c.destination_port}</div>
           </div>
@@ -145,7 +141,7 @@ function ConsignmentPassport({ code }: { code: string }) {
       </div>
       <IntegrityBadge rows={data.ledger} extra={data.lots.map((l) => l.ledger)} />
       <section className="card p-5">
-        <h2 className="mb-3 text-lg font-semibold text-forest-900">Lots in this consignment</h2>
+        <h2 className="mb-3 text-lg font-medium">Lots in this consignment</h2>
         <div className="divide-y divide-forest-900/5">
           {data.lots.map((l) => (
             <Link key={l.lot.code} to={`/verify/${l.lot.code}`} className="flex items-center justify-between gap-3 py-3 hover:bg-forest-50/50">
@@ -162,7 +158,7 @@ function ConsignmentPassport({ code }: { code: string }) {
         </div>
       </section>
       <section className="card p-5">
-        <h2 className="mb-4 text-lg font-semibold text-forest-900">Consignment ledger</h2>
+        <h2 className="mb-4 text-lg font-medium">Consignment ledger</h2>
         <LedgerTimeline rows={data.ledger} />
       </section>
       <div className="flex justify-center py-4"><QR code={c.code} size={140} /></div>

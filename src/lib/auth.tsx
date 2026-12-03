@@ -80,4 +80,4 @@ export function useAuth() {
 }
 
 export const homeFor = (role?: string | null) =>
-  role === 'farmer' ? '/farmer' : role === 'exporter' ? '/exporter' : role === 'buyer' ? '/buyer' : role === 'admin' ? '/admin' : '/'
+  role === 'farmer' ? '/farmer' : role === 'exporter' ? '/' : role === 'buyer' ? '/?tab=export' : role === 'admin' ? '/admin' : '/'
