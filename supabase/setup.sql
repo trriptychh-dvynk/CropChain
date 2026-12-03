@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Crop Chain — ONE-PASTE SETUP for the Supabase SQL editor
 -- Generated from schema.sql + policies.sql + seed.sql (reset_demo definition only).
--- After this, run `npm run demo:users`, then: select public.reset_demo();
+-- After this, run `npm run demo:users` (it creates the accounts and loads the demo data).
 -- =====================================================================
 -- =====================================================================
 -- Crop Chain — schema, ledger and transaction functions
@@ -243,6 +243,24 @@ end $$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- Supabase writes app_metadata (role / is_demo) just after the insert, so keep profiles in sync on update.
+-- Only the service role can change app_metadata, so this cannot be used to self-promote.
+create or replace function public.handle_user_meta_update() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.profiles set
+    role    = case when new.raw_app_meta_data->>'role' in ('farmer','exporter','buyer','admin')
+                   then new.raw_app_meta_data->>'role' else role end,
+    is_demo = coalesce((new.raw_app_meta_data->>'is_demo')::boolean, is_demo)
+  where id = new.id;
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_meta_updated on auth.users;
+create trigger on_auth_user_meta_updated after update of raw_app_meta_data on auth.users
+  for each row execute function public.handle_user_meta_update();
+revoke all on function public.handle_user_meta_update() from public, anon, authenticated;
 
 -- Backfill profiles for users that existed before this schema was (re)applied
 insert into public.profiles (id, role, display_name, is_demo)
@@ -799,6 +817,10 @@ alter table public.ledger           enable row level security;
 revoke all on all tables in schema public from anon;
 revoke insert, update, delete, truncate on all tables in schema public from authenticated;
 grant select on all tables in schema public to authenticated;
+-- newer Supabase projects don't auto-grant tables created in SQL to the API roles
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
 
 -- profiles: yourself; admins; and trading counterparties' business profiles
 create policy profiles_self on public.profiles for select to authenticated

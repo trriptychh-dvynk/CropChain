@@ -17,6 +17,10 @@ alter table public.ledger           enable row level security;
 revoke all on all tables in schema public from anon;
 revoke insert, update, delete, truncate on all tables in schema public from authenticated;
 grant select on all tables in schema public to authenticated;
+-- newer Supabase projects don't auto-grant tables created in SQL to the API roles
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
 
 -- profiles: yourself; admins; and trading counterparties' business profiles
 create policy profiles_self on public.profiles for select to authenticated

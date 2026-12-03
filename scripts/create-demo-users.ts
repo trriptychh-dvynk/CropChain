@@ -15,8 +15,9 @@ import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../src/lib/demo.ts'
 
 const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-if (!url || !serviceKey) {
-  console.error('Missing VITE_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env')
+const anonKey = process.env.VITE_SUPABASE_ANON_KEY
+if (!url || !serviceKey || !anonKey) {
+  console.error('Missing VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY or SUPABASE_SERVICE_ROLE_KEY in .env')
   process.exit(1)
 }
 
@@ -50,19 +51,25 @@ async function main() {
       id = data.user.id
       console.log(`created  ${a.role.padEnd(8)} ${a.email}`)
     }
-    // Fill the profile (service role bypasses RLS; the auth trigger already created the row)
-    const { error: pErr } = await admin.from('profiles').upsert({
-      id,
-      role: a.role,
-      display_name: a.display_name,
-      org_name: a.org_name,
-      onboarding_done: true,
-      is_demo: true,
-      ...a.profile,
+    // Fill the profile by signing in as the user and calling the same onboarding RPC the app uses.
+    // (Works even when the service role has no direct table grants, as on newer Supabase projects.)
+    const userClient = createClient(url!, anonKey!, { auth: { persistSession: false, autoRefreshToken: false } })
+    const { error: sErr } = await userClient.auth.signInWithPassword({ email: a.email, password: DEMO_PASSWORD })
+    if (sErr) throw new Error(`sign-in for ${a.email}: ${sErr.message}`)
+    const { error: pErr } = await userClient.rpc('complete_onboarding', {
+      p: { display_name: a.display_name, org_name: a.org_name, ...a.profile },
     })
-    if (pErr) throw new Error(`profile for ${a.email}: ${pErr.message} — did you run schema.sql first?`)
+    if (pErr) throw new Error(`profile for ${a.email}: ${pErr.message} — did you run setup.sql first?`)
+    void id
   }
-  console.log('\nDone. Now run supabase/seed.sql in the Supabase SQL editor.')
+  // Load the demo story by calling reset_demo() as the demo admin
+  const adminAcct = DEMO_ACCOUNTS.find((a) => a.role === 'admin')!
+  const adminClient = createClient(url!, anonKey!, { auth: { persistSession: false, autoRefreshToken: false } })
+  const { error: aErr } = await adminClient.auth.signInWithPassword({ email: adminAcct.email, password: DEMO_PASSWORD })
+  if (aErr) throw aErr
+  const { data: msg, error: rErr } = await adminClient.rpc('reset_demo')
+  if (rErr) throw new Error(`reset_demo: ${rErr.message}`)
+  console.log(`\n${msg}`)
 }
 
 main().catch((e) => {
