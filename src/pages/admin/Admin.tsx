@@ -251,7 +251,7 @@ export function DemoTools() {
         </section>
         <section className="card p-6">
           <h2 className="text-xl font-medium">Reset demo data</h2>
-          <p className="mt-1 text-sm text-ink/65">Wipes every lot, consignment, order and ledger event and re-seeds the original demo story (25 lots, 4 consignments). Accounts are kept. Lots created by jury members are removed.</p>
+          <p className="mt-1 text-sm text-ink/65">Wipes every lot, consignment, order and ledger event and re-seeds the original demo story (47 lots from 15 FPOs, 4 consignments). Accounts are kept. Lots created by jury members are removed.</p>
           {!confirmReset ? <button className="btn-danger mt-4" onClick={() => setConfirmReset(true)}>Reset demo data…</button> : (
             <div className="mt-4 flex gap-2">
               <button className="btn-danger" disabled={busy} onClick={() => run(async () => { const r = await rpc<string>('reset_demo'); setMsg(r); setConfirmReset(false) })}>{busy ? 'Resetting…' : 'Yes, wipe and re-seed'}</button>

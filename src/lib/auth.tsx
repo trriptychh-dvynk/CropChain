@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, isConfigured } from './supabase'
 import { DEMO_ACCOUNTS, DEMO_PASSWORD, isDemoEmail } from './demo'
@@ -21,11 +21,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(isConfigured)
 
+  // When switching demo accounts quickly, ignore profile responses for a user we're no longer signed in as
+  const latestUser = useRef<string | null>(null)
   const loadProfile = useCallback(async (s: Session | null) => {
+    latestUser.current = s?.user.id ?? null
     if (!s) { setProfile(null); return null }
     const { data } = await supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle()
-    setProfile((data as Profile) ?? null)
-    return (data as Profile) ?? null
+    const p = (data as Profile) ?? null
+    if (latestUser.current === s.user.id) setProfile(p)
+    return p
   }, [])
 
   useEffect(() => {
@@ -37,7 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s)
-      if (event === 'SIGNED_OUT') setProfile(null)
+      if (event === 'SIGNED_OUT') { latestUser.current = null; setProfile(null) }
       if (event === 'SIGNED_IN' || event === 'USER_UPDATED') setTimeout(() => loadProfile(s), 0)
     })
     return () => sub.subscription.unsubscribe()
